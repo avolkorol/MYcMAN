@@ -7,8 +7,19 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <cstddef>
+#include <algorithm>
 
 using namespace std;
+
+// Helper functions are defined in main.cpp to avoid redefinition
+
+/**
+ * @brief Helper function to safely convert string data to unsigned char for libsodium
+ */
+const unsigned char* to_unsigned_char(const string& str) {
+    return static_cast<const unsigned char*>(static_cast<const void*>(str.data()));
+}
 
 /**
  * @brief Prompt user for password with asterisks displayed instead of characters
@@ -78,7 +89,7 @@ EncryptedData encrypt_string(const string& master_password, const string& plaint
     if (!salt_file) {
         throw runtime_error("Failed to open res/salt");
     }
-    salt_file.read(reinterpret_cast<char*>(salt.data()), salt.size());
+    salt_file.read(byte_cast(salt.data()), salt.size());
     salt_file.close();
     if (salt_file.gcount() != SALT_LEN) {
         throw runtime_error("Failed to read salt from res/salt (wrong size)");
@@ -112,7 +123,7 @@ EncryptedData encrypt_string(const string& master_password, const string& plaint
     
     if (crypto_secretbox_easy(
             ciphertext.data(),
-            reinterpret_cast<const unsigned char*>(plaintext.data()), PLAINTEXT_LEN,
+            to_unsigned_char(plaintext), PLAINTEXT_LEN,
             nonce.data(),
             encryption_key.data()
         ) != 0) {
@@ -154,7 +165,7 @@ string decrypt_string(const string& master_password,
     if (!salt_file) {
         throw runtime_error("Failed to open res/salt");
     }
-    salt_file.read(reinterpret_cast<char*>(salt.data()), salt.size());
+    salt_file.read(byte_cast(salt.data()), salt.size());
     salt_file.close();
     if (salt_file.gcount() != SALT_LEN) {
         throw runtime_error("Failed to read salt from res/salt (wrong size)");
@@ -193,7 +204,7 @@ string decrypt_string(const string& master_password,
     // Clear sensitive data
     sodium_memzero(encryption_key.data(), encryption_key.size());
     
-    string result = string(reinterpret_cast<const char*>(plaintext.data()), PLAINTEXT_LEN);
+    string result(byte_cast(plaintext.data()), PLAINTEXT_LEN);
     sodium_memzero(plaintext.data(), plaintext.size());
     return result;
 }

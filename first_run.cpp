@@ -4,6 +4,9 @@
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <cstring>
+#include <cstddef>
+
+// Helper functions are defined in main.cpp to avoid redefinition
 
 /**
  * @brief This function is used to create the key file for the first run.
@@ -111,7 +114,7 @@ int first_run() {
         printw("Failed to open res/salt for writing\n");
         return -1;
     }
-    salt_file.write(reinterpret_cast<const char*>(salt.data()), salt.size());
+    salt_file.write(byte_cast(salt.data()), salt.size());
     salt_file.close();
     if (!salt_file.good()) {
         clear();
@@ -127,8 +130,8 @@ int first_run() {
         return -1;
     }
     // Write nonce first, then encrypted data
-    master_key_file.write(reinterpret_cast<const char*>(nonce.data()), nonce.size());
-    master_key_file.write(reinterpret_cast<const char*>(encrypted_master_key.data()), encrypted_master_key.size());
+    master_key_file.write(byte_cast(nonce.data()), nonce.size());
+    master_key_file.write(byte_cast(encrypted_master_key.data()), encrypted_master_key.size());
     master_key_file.close();
     if (!master_key_file.good()) {
         clear();

@@ -11,8 +11,20 @@
 #include <algorithm>
 #include <vector>
 #include <stdexcept>
+#include <cstddef>
 
 using namespace std;
+
+// Helper functions for safe byte operations
+template<typename T>
+const char* byte_cast(const T* ptr) {
+    return static_cast<const char*>(static_cast<const void*>(ptr));
+}
+
+template<typename T>
+char* byte_cast(T* ptr) {
+    return static_cast<char*>(static_cast<void*>(ptr));
+}
 
 #include "tools.cpp"
 #include "first_run.cpp"
@@ -31,7 +43,7 @@ bool verifyMasterPassword(const string& master_password) {
         if (!salt_file) {
             return false;
         }
-        salt_file.read(reinterpret_cast<char*>(salt.data()), salt.size());
+        salt_file.read(byte_cast(salt.data()), salt.size());
         salt_file.close();
         if (salt_file.gcount() != SALT_LEN) {
             return false;
@@ -49,12 +61,12 @@ bool verifyMasterPassword(const string& master_password) {
         if (!master_key_file) {
             return false;
         }
-        master_key_file.read(reinterpret_cast<char*>(stored_nonce.data()), NONCE_LEN);
+        master_key_file.read(byte_cast(stored_nonce.data()), NONCE_LEN);
         if (master_key_file.gcount() != NONCE_LEN) {
             master_key_file.close();
             return false;
         }
-        master_key_file.read(reinterpret_cast<char*>(encrypted_master_key.data()), ENCRYPTED_MASTER_KEY_LEN);
+        master_key_file.read(byte_cast(encrypted_master_key.data()), ENCRYPTED_MASTER_KEY_LEN);
         if (master_key_file.gcount() != ENCRYPTED_MASTER_KEY_LEN) {
             master_key_file.close();
             return false;
@@ -152,8 +164,8 @@ int addPassword(const string& master_password) {
             return -1;
         }
         
-        out_file.write(reinterpret_cast<const char*>(encrypted.nonce.data()), encrypted.nonce.size());
-        out_file.write(reinterpret_cast<const char*>(encrypted.ciphertext.data()), encrypted.ciphertext.size());
+        out_file.write(byte_cast(encrypted.nonce.data()), encrypted.nonce.size());
+        out_file.write(byte_cast(encrypted.ciphertext.data()), encrypted.ciphertext.size());
         out_file.close();
         
         if (!out_file.good()) {
@@ -247,7 +259,7 @@ int lookupPassword(const string& master_password) {
     const size_t MIN_CIPHERTEXT_LEN = crypto_secretbox_MACBYTES;
     
     vector<unsigned char> nonce(NONCE_LEN);
-    in_file.read(reinterpret_cast<char*>(nonce.data()), NONCE_LEN);
+    in_file.read(byte_cast(nonce.data()), NONCE_LEN);
     
     if (in_file.gcount() != NONCE_LEN) {
         printw("Invalid password file (failed to read nonce)!\n");
